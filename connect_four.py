@@ -15,6 +15,7 @@ OとXが交互に列を指定し、下から駒が積み上がる。
 from __future__ import annotations
 
 import os
+import random
 
 COLS, ROWS, GOAL = 7, 6, 4
 DIRECTIONS = ((1, 0), (0, 1), (1, 1), (1, -1))
@@ -118,11 +119,36 @@ def choose_size():
         print('1～3の番号を入力してください。')
 
 
+def choose_mode():
+    """2人対戦かCPU対戦かを選んでもらう。戻り値：CPUの駒（2人対戦ならNone）。"""
+    print('=== 対戦モードを選んでください ===')
+    print('1: 2人対戦')
+    print('2: CPU対戦（あなたが O、CPUが X）')
+    while True:
+        choice = input('番号 > ').strip()
+        if choice == '1':
+            return None
+        if choice == '2':
+            return 'X'
+        print('1か2を入力してください。')
+
+
+def cpu_choose(game):
+    """CPUが置く列を決める。今はまだ置ける列からランダムに選ぶだけ。"""
+    return random.choice(game.legal_columns())
+
+
 def main():
     os.system('')  # Windowsのターミナルで色を使えるようにする
     cols, rows = choose_size()
+    cpu_piece = choose_mode()
     game = ConnectFour(cols, rows)
     while True:
+        # CPUの番なら、CPUが自動で置く
+        if cpu_piece == game.turn and game.winner is None:
+            col = cpu_choose(game)
+            game.drop_piece(col)
+            print(f'\nCPU（{COLORS[cpu_piece]}）は {col + 1} 列に置きました。')
         print('\n' + game.render())
         command = input('> ').strip().lower()
         if command == 'q':
