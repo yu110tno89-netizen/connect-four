@@ -199,7 +199,12 @@ def cpu_choose(game, cpu_piece):
     for col in columns:
         if game.is_winning_move(col, cpu_piece):
             return col
-    # 2. それ以外は、置ける列からランダムに選ぶ
+    # 2. 相手が次に置けば勝ってしまう列があれば、先に置いてふさぐ
+    enemy = 'O' if cpu_piece == 'X' else 'X'
+    for col in columns:
+        if game.is_winning_move(col, enemy):
+            return col
+    # 3. それ以外は、置ける列からランダムに選ぶ
     return random.choice(columns)
 
 
