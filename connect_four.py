@@ -44,6 +44,7 @@ class ConnectFour:
         self.moves = 0
         self.last_col = None  # 最後に置いた列（まだ置いていないときは None）
         self.win_cells = []   # 勝ったときに並んだ駒の座標
+        self.history = []     # 一手戻すための、置いた座標の記録
 
     def legal_columns(self):
         return [x for x in range(self.cols) if self.board[0][x] == '.']
@@ -56,6 +57,7 @@ class ConnectFour:
             if self.board[row][col] == '.':
                 self.board[row][col] = self.turn
                 placed = (col, row)
+                self.history.append(placed)
                 self.last_col = col
                 self.moves += 1
                 if self.check_win(col, row):
@@ -68,6 +70,18 @@ class ConnectFour:
                     self.turn = 'X' if self.turn == 'O' else 'O'
                 return placed
         return None
+
+    def undo(self, steps=1):
+        """置いた駒を steps 手ぶん取り消す。戻せたら True。"""
+        if self.winner is not None or len(self.history) < steps:
+            return False
+        for _ in range(steps):
+            col, row = self.history.pop()
+            self.turn = self.board[row][col]  # 取り消した駒の人の番に戻す
+            self.board[row][col] = '.'
+            self.moves -= 1
+        self.last_col = self.history[-1][0] if self.history else None
+        return True
 
     def check_win(self, x, y):
         """直前に置いた座標から、縦横斜めの連続数を数える。"""
@@ -107,7 +121,7 @@ class ConnectFour:
         elif self.winner:
             lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / Q:終了')
         else:
-            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / R:再開 / Q:終了')
+            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / U:一手戻す / R:再開 / Q:終了')
         return '\n'.join(lines)
 
 
@@ -160,6 +174,11 @@ def main():
             break
         if command == 'r':
             game.reset()
+            continue
+        if command == 'u':
+            # CPU対戦では、CPUの手と自分の手の2手ぶん戻す
+            if not game.undo(2 if cpu_piece else 1):
+                print('これ以上戻せません。（勝負がついたあとも戻せません）')
             continue
         if game.winner is not None:
             print('Rで再戦するか、Qで終了してください。')
