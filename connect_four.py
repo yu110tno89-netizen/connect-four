@@ -14,8 +14,13 @@ OとXが交互に列を指定し、下から駒が積み上がる。
 """
 from __future__ import annotations
 
+import os
+
 COLS, ROWS, GOAL = 7, 6, 4
 DIRECTIONS = ((1, 0), (0, 1), (1, 1), (1, -1))
+
+# 駒の表示用。O は赤、X は黄色で表示する（\033[...m は文字の色を変える命令）
+COLORS = {'O': '\033[91mO\033[0m', 'X': '\033[93mX\033[0m'}
 
 
 class ConnectFour:
@@ -64,21 +69,28 @@ class ConnectFour:
                 return True
         return False
 
+    def cell(self, x, y):
+        """盤面の1マスを、色をつけた文字にして返す。"""
+        piece = self.board[y][x]
+        return COLORS.get(piece, piece)
+
     def render(self):
         lines = ['=== CONNECT FOUR / 四目並べ ===', ' ' + ' '.join(str(i + 1) for i in range(COLS))]
-        lines += ['|' + ' '.join(row) + '|' for row in self.board]
+        for y in range(ROWS):
+            lines.append('|' + ' '.join(self.cell(x, y) for x in range(COLS)) + '|')
         lines += ['+' + '-' * (COLS * 2 - 1) + '+']
         lines.append(f'これまでの手数: {self.moves}')
         if self.winner == 'DRAW':
             lines.append('引き分け！ R:再戦 / Q:終了')
         elif self.winner:
-            lines.append(f'{self.winner} の勝利！ R:再戦 / Q:終了')
+            lines.append(f'{COLORS[self.winner]} の勝利！ R:再戦 / Q:終了')
         else:
-            lines.append(f'{self.turn} の番です。列番号 1～{COLS} / R:再開 / Q:終了')
+            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{COLS} / R:再開 / Q:終了')
         return '\n'.join(lines)
 
 
 def main():
+    os.system('')  # Windowsのターミナルで色を使えるようにする
     game = ConnectFour()
     while True:
         print('\n' + game.render())
