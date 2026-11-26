@@ -204,8 +204,11 @@ def cpu_choose(game, cpu_piece):
     for col in columns:
         if game.is_winning_move(col, enemy):
             return col
-    # 3. それ以外は、置ける列からランダムに選ぶ
-    return random.choice(columns)
+    # 3. それ以外は、真ん中に近い列を選ぶ（真ん中は縦・横・斜めに並べやすく有利）
+    center = (game.cols - 1) / 2
+    best = min(abs(col - center) for col in columns)
+    near = [col for col in columns if abs(col - center) == best]
+    return random.choice(near)
 
 
 def main():
