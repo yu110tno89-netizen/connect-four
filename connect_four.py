@@ -24,13 +24,18 @@ COLORS = {'O': '\033[91mO\033[0m', 'X': '\033[93mX\033[0m'}
 # 勝った4つの駒は緑色の * で表示する
 WIN_MARK = '\033[92m*\033[0m'
 
+# 選べる盤面の大きさ（番号: (横, 縦, 名前)）
+SIZES = {'1': (7, 6, '標準'), '2': (9, 7, '大きい'), '3': (5, 5, '小さい')}
+
 
 class ConnectFour:
-    def __init__(self):
+    def __init__(self, cols=COLS, rows=ROWS):
+        self.cols = cols  # 盤面の横の数
+        self.rows = rows  # 盤面の縦の数
         self.reset()
 
     def reset(self):
-        self.board = [['.' for _ in range(COLS)] for _ in range(ROWS)]
+        self.board = [['.' for _ in range(self.cols)] for _ in range(self.rows)]
         self.turn = 'O'
         self.winner = None
         self.moves = 0
@@ -38,13 +43,13 @@ class ConnectFour:
         self.win_cells = []   # 勝ったときに並んだ駒の座標
 
     def legal_columns(self):
-        return [x for x in range(COLS) if self.board[0][x] == '.']
+        return [x for x in range(self.cols) if self.board[0][x] == '.']
 
     def drop_piece(self, col):
         """0始まり列番号に駒を入れる。置いた座標を返し、置けなければNone。"""
         if self.winner is not None or col not in self.legal_columns():
             return None
-        for row in range(ROWS - 1, -1, -1):
+        for row in range(self.rows - 1, -1, -1):
             if self.board[row][col] == '.':
                 self.board[row][col] = self.turn
                 placed = (col, row)
@@ -66,7 +71,7 @@ class ConnectFour:
             cells = [(x, y)]  # 並んでいる駒の座標を集める
             for sign in (-1, 1):
                 nx, ny = x + dx * sign, y + dy * sign
-                while 0 <= nx < COLS and 0 <= ny < ROWS and self.board[ny][nx] == piece:
+                while 0 <= nx < self.cols and 0 <= ny < self.rows and self.board[ny][nx] == piece:
                     cells.append((nx, ny))
                     nx += dx * sign
                     ny += dy * sign
@@ -83,10 +88,10 @@ class ConnectFour:
         return COLORS.get(piece, piece)
 
     def render(self):
-        lines = ['=== CONNECT FOUR / 四目並べ ===', ' ' + ' '.join(str(i + 1) for i in range(COLS))]
-        for y in range(ROWS):
-            lines.append('|' + ' '.join(self.cell(x, y) for x in range(COLS)) + '|')
-        lines += ['+' + '-' * (COLS * 2 - 1) + '+']
+        lines = ['=== CONNECT FOUR / 四目並べ ===', ' ' + ' '.join(str(i + 1) for i in range(self.cols))]
+        for y in range(self.rows):
+            lines.append('|' + ' '.join(self.cell(x, y) for x in range(self.cols)) + '|')
+        lines += ['+' + '-' * (self.cols * 2 - 1) + '+']
         if self.last_col is not None:
             # | が1文字、1列ごとに2文字なので、この数だけ空白を入れると列の真下に ^ がくる
             lines.append(' ' * (1 + self.last_col * 2) + '^')
@@ -96,13 +101,27 @@ class ConnectFour:
         elif self.winner:
             lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / Q:終了')
         else:
-            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{COLS} / R:再開 / Q:終了')
+            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / R:再開 / Q:終了')
         return '\n'.join(lines)
+
+
+def choose_size():
+    """ゲームの最初に盤面の大きさを選んでもらう。戻り値：(横, 縦)。"""
+    print('=== 盤面の大きさを選んでください ===')
+    for key, (cols, rows, name) in SIZES.items():
+        print(f'{key}: {name}（横{cols} × 縦{rows}）')
+    while True:
+        choice = input('番号 > ').strip()
+        if choice in SIZES:
+            cols, rows, _ = SIZES[choice]
+            return cols, rows
+        print('1～3の番号を入力してください。')
 
 
 def main():
     os.system('')  # Windowsのターミナルで色を使えるようにする
-    game = ConnectFour()
+    cols, rows = choose_size()
+    game = ConnectFour(cols, rows)
     while True:
         print('\n' + game.render())
         command = input('> ').strip().lower()
