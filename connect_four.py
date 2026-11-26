@@ -142,13 +142,24 @@ def choose_mode():
     """2人対戦かCPU対戦かを選んでもらう。戻り値：CPUの駒（2人対戦ならNone）。"""
     print('=== 対戦モードを選んでください ===')
     print('1: 2人対戦')
-    print('2: CPU対戦（あなたが O、CPUが X）')
+    print('2: CPU対戦')
     while True:
         choice = input('番号 > ').strip()
         if choice == '1':
             return None
         if choice == '2':
+            break
+        print('1か2を入力してください。')
+    # CPU対戦のときは、先攻か後攻かを選ぶ。先攻が O になる
+    print('=== 先攻・後攻を選んでください ===')
+    print('1: 先攻（あなたが O、CPUが X）')
+    print('2: 後攻（CPUが O、あなたが X）')
+    while True:
+        choice = input('番号 > ').strip()
+        if choice == '1':
             return 'X'
+        if choice == '2':
+            return 'O'
         print('1か2を入力してください。')
 
 
