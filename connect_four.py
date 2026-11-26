@@ -30,9 +30,10 @@ SIZES = {'1': (7, 6, '標準'), '2': (9, 7, '大きい'), '3': (5, 5, '小さい
 
 
 class ConnectFour:
-    def __init__(self, cols=COLS, rows=ROWS):
+    def __init__(self, cols=COLS, rows=ROWS, goal=GOAL):
         self.cols = cols  # 盤面の横の数
         self.rows = rows  # 盤面の縦の数
+        self.goal = goal  # いくつ並べたら勝ちか
         # 勝敗の記録。reset() では消さないので、再戦しても残る
         self.score = {'O': 0, 'X': 0, 'DRAW': 0}
         self.reset()
@@ -94,7 +95,7 @@ class ConnectFour:
                     cells.append((nx, ny))
                     nx += dx * sign
                     ny += dy * sign
-            if len(cells) >= GOAL:
+            if len(cells) >= self.goal:
                 self.win_cells = cells
                 return True
         return False
@@ -107,7 +108,7 @@ class ConnectFour:
         return COLORS.get(piece, piece)
 
     def render(self):
-        lines = ['=== CONNECT FOUR / 四目並べ ===', ' ' + ' '.join(str(i + 1) for i in range(self.cols))]
+        lines = [f'=== CONNECT FOUR / {self.goal}つ並べたら勝ち ===', ' ' + ' '.join(str(i + 1) for i in range(self.cols))]
         for y in range(self.rows):
             lines.append('|' + ' '.join(self.cell(x, y) for x in range(self.cols)) + '|')
         lines += ['+' + '-' * (self.cols * 2 - 1) + '+']
@@ -136,6 +137,20 @@ def choose_size():
             cols, rows, _ = SIZES[choice]
             return cols, rows
         print('1～3の番号を入力してください。')
+
+
+def choose_goal():
+    """いくつ並べたら勝ちにするかを選んでもらう。戻り値：数。"""
+    print('=== ルールを選んでください ===')
+    print('1: 4つ並べたら勝ち（ふつうの四目並べ）')
+    print('2: 5つ並べたら勝ち（むずかしい）')
+    while True:
+        choice = input('番号 > ').strip()
+        if choice == '1':
+            return 4
+        if choice == '2':
+            return 5
+        print('1か2を入力してください。')
 
 
 def choose_mode():
@@ -171,8 +186,9 @@ def cpu_choose(game):
 def main():
     os.system('')  # Windowsのターミナルで色を使えるようにする
     cols, rows = choose_size()
+    goal = choose_goal()
     cpu_piece = choose_mode()
-    game = ConnectFour(cols, rows)
+    game = ConnectFour(cols, rows, goal)
     while True:
         # CPUの番なら、CPUが自動で置く
         if cpu_piece == game.turn and game.winner is None:
