@@ -33,6 +33,8 @@ class ConnectFour:
     def __init__(self, cols=COLS, rows=ROWS):
         self.cols = cols  # 盤面の横の数
         self.rows = rows  # 盤面の縦の数
+        # 勝敗の記録。reset() では消さないので、再戦しても残る
+        self.score = {'O': 0, 'X': 0, 'DRAW': 0}
         self.reset()
 
     def reset(self):
@@ -58,8 +60,10 @@ class ConnectFour:
                 self.moves += 1
                 if self.check_win(col, row):
                     self.winner = self.turn
+                    self.score[self.turn] += 1
                 elif not self.legal_columns():
                     self.winner = 'DRAW'
+                    self.score['DRAW'] += 1
                 else:
                     self.turn = 'X' if self.turn == 'O' else 'O'
                 return placed
@@ -97,6 +101,7 @@ class ConnectFour:
             # | が1文字、1列ごとに2文字なので、この数だけ空白を入れると列の真下に ^ がくる
             lines.append(' ' * (1 + self.last_col * 2) + '^')
         lines.append(f'これまでの手数: {self.moves}')
+        lines.append(f"成績  {COLORS['O']}: {self.score['O']}勝  {COLORS['X']}: {self.score['X']}勝  引き分け: {self.score['DRAW']}")
         if self.winner == 'DRAW':
             lines.append('引き分け！ R:再戦 / Q:終了')
         elif self.winner:
