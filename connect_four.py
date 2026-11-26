@@ -86,6 +86,17 @@ class ConnectFour:
                 return win
         return False
 
+    def is_dangerous_move(self, col, piece):
+        """col に piece を置くと、そのすぐ上に相手が置いて勝ててしまうかを調べる。"""
+        enemy = 'O' if piece == 'X' else 'X'
+        for row in range(self.rows - 1, -1, -1):
+            if self.board[row][col] == '.':
+                self.board[row][col] = piece  # ためしに置いてみる
+                danger = self.is_winning_move(col, enemy)
+                self.board[row][col] = '.'    # 元に戻す
+                return danger
+        return False
+
     def undo(self, steps=1):
         """置いた駒を steps 手ぶん取り消す。戻せたら True。"""
         if self.winner is not None or len(self.history) < steps:
@@ -192,9 +203,24 @@ def choose_mode():
         print('1か2を入力してください。')
 
 
-def cpu_choose(game, cpu_piece):
-    """CPUが置く列を決める。戻り値：列番号（0始まり）。"""
+def choose_level():
+    """CPUの強さを選んでもらう。戻り値：1～3の数。"""
+    print('=== CPUの強さを選んでください ===')
+    print('1: 弱い（ランダムに置く）')
+    print('2: 普通（勝てる手を選ぶ・相手の勝ちをふさぐ）')
+    print('3: 強い（普通に加えて、相手が勝てる場所を作らない）')
+    while True:
+        choice = input('番号 > ').strip()
+        if choice in ('1', '2', '3'):
+            return int(choice)
+        print('1～3の番号を入力してください。')
+
+
+def cpu_choose(game, cpu_piece, level=2):
+    """CPUが置く列を決める。level は強さ（1:弱い 2:普通 3:強い）。戻り値：列番号（0始まり）。"""
     columns = game.legal_columns()
+    if level == 1:
+        return random.choice(columns)
     # 1. 置けば勝てる列があれば、そこに置く
     for col in columns:
         if game.is_winning_move(col, cpu_piece):
@@ -204,6 +230,11 @@ def cpu_choose(game, cpu_piece):
     for col in columns:
         if game.is_winning_move(col, enemy):
             return col
+    # 強いときは、置いたすぐ上で相手が勝ててしまう列をよける（全部危ないときはよけない）
+    if level == 3:
+        safe = [col for col in columns if not game.is_dangerous_move(col, cpu_piece)]
+        if safe:
+            columns = safe
     # 3. それ以外は、真ん中に近い列を選ぶ（真ん中は縦・横・斜めに並べやすく有利）
     center = (game.cols - 1) / 2
     best = min(abs(col - center) for col in columns)
@@ -216,11 +247,12 @@ def main():
     cols, rows = choose_size()
     goal = choose_goal()
     cpu_piece = choose_mode()
+    level = choose_level() if cpu_piece else 0
     game = ConnectFour(cols, rows, goal)
     while True:
         # CPUの番なら、CPUが自動で置く
         if cpu_piece == game.turn and game.winner is None:
-            col = cpu_choose(game, cpu_piece)
+            col = cpu_choose(game, cpu_piece, level)
             game.drop_piece(col)
             print(f'\nCPU（{COLORS[cpu_piece]}）は {col + 1} 列に置きました。')
         print('\n' + game.render())
