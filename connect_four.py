@@ -21,6 +21,8 @@ DIRECTIONS = ((1, 0), (0, 1), (1, 1), (1, -1))
 
 # 駒の表示用。O は赤、X は黄色で表示する（\033[...m は文字の色を変える命令）
 COLORS = {'O': '\033[91mO\033[0m', 'X': '\033[93mX\033[0m'}
+# 勝った4つの駒は緑色の * で表示する
+WIN_MARK = '\033[92m*\033[0m'
 
 
 class ConnectFour:
@@ -33,6 +35,7 @@ class ConnectFour:
         self.winner = None
         self.moves = 0
         self.last_col = None  # 最後に置いた列（まだ置いていないときは None）
+        self.win_cells = []   # 勝ったときに並んだ駒の座標
 
     def legal_columns(self):
         return [x for x in range(COLS) if self.board[0][x] == '.']
@@ -60,19 +63,22 @@ class ConnectFour:
         """直前に置いた座標から、縦横斜めの連続数を数える。"""
         piece = self.board[y][x]
         for dx, dy in DIRECTIONS:
-            count = 1
+            cells = [(x, y)]  # 並んでいる駒の座標を集める
             for sign in (-1, 1):
                 nx, ny = x + dx * sign, y + dy * sign
                 while 0 <= nx < COLS and 0 <= ny < ROWS and self.board[ny][nx] == piece:
-                    count += 1
+                    cells.append((nx, ny))
                     nx += dx * sign
                     ny += dy * sign
-            if count >= GOAL:
+            if len(cells) >= GOAL:
+                self.win_cells = cells
                 return True
         return False
 
     def cell(self, x, y):
         """盤面の1マスを、色をつけた文字にして返す。"""
+        if (x, y) in self.win_cells:
+            return WIN_MARK
         piece = self.board[y][x]
         return COLORS.get(piece, piece)
 
@@ -88,7 +94,7 @@ class ConnectFour:
         if self.winner == 'DRAW':
             lines.append('引き分け！ R:再戦 / Q:終了')
         elif self.winner:
-            lines.append(f'{COLORS[self.winner]} の勝利！ R:再戦 / Q:終了')
+            lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / Q:終了')
         else:
             lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{COLS} / R:再開 / Q:終了')
         return '\n'.join(lines)
