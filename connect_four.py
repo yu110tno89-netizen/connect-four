@@ -72,6 +72,20 @@ class ConnectFour:
                 return placed
         return None
 
+    def is_winning_move(self, col, piece):
+        """col の列に piece を置いたら勝てるかを調べる。盤面は元に戻す。"""
+        if col not in self.legal_columns():
+            return False
+        for row in range(self.rows - 1, -1, -1):
+            if self.board[row][col] == '.':
+                saved = self.win_cells
+                self.board[row][col] = piece  # ためしに置いてみる
+                win = self.check_win(col, row)
+                self.board[row][col] = '.'    # 元に戻す
+                self.win_cells = saved
+                return win
+        return False
+
     def undo(self, steps=1):
         """置いた駒を steps 手ぶん取り消す。戻せたら True。"""
         if self.winner is not None or len(self.history) < steps:
@@ -178,9 +192,15 @@ def choose_mode():
         print('1か2を入力してください。')
 
 
-def cpu_choose(game):
-    """CPUが置く列を決める。今はまだ置ける列からランダムに選ぶだけ。"""
-    return random.choice(game.legal_columns())
+def cpu_choose(game, cpu_piece):
+    """CPUが置く列を決める。戻り値：列番号（0始まり）。"""
+    columns = game.legal_columns()
+    # 1. 置けば勝てる列があれば、そこに置く
+    for col in columns:
+        if game.is_winning_move(col, cpu_piece):
+            return col
+    # 2. それ以外は、置ける列からランダムに選ぶ
+    return random.choice(columns)
 
 
 def main():
@@ -192,7 +212,7 @@ def main():
     while True:
         # CPUの番なら、CPUが自動で置く
         if cpu_piece == game.turn and game.winner is None:
-            col = cpu_choose(game)
+            col = cpu_choose(game, cpu_piece)
             game.drop_piece(col)
             print(f'\nCPU（{COLORS[cpu_piece]}）は {col + 1} 列に置きました。')
         print('\n' + game.render())
