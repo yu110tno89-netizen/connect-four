@@ -32,6 +32,7 @@ class ConnectFour:
         self.turn = 'O'
         self.winner = None
         self.moves = 0
+        self.last_col = None  # 最後に置いた列（まだ置いていないときは None）
 
     def legal_columns(self):
         return [x for x in range(COLS) if self.board[0][x] == '.']
@@ -44,6 +45,7 @@ class ConnectFour:
             if self.board[row][col] == '.':
                 self.board[row][col] = self.turn
                 placed = (col, row)
+                self.last_col = col
                 self.moves += 1
                 if self.check_win(col, row):
                     self.winner = self.turn
@@ -79,6 +81,9 @@ class ConnectFour:
         for y in range(ROWS):
             lines.append('|' + ' '.join(self.cell(x, y) for x in range(COLS)) + '|')
         lines += ['+' + '-' * (COLS * 2 - 1) + '+']
+        if self.last_col is not None:
+            # | が1文字、1列ごとに2文字なので、この数だけ空白を入れると列の真下に ^ がくる
+            lines.append(' ' * (1 + self.last_col * 2) + '^')
         lines.append(f'これまでの手数: {self.moves}')
         if self.winner == 'DRAW':
             lines.append('引き分け！ R:再戦 / Q:終了')
