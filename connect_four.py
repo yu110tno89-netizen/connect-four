@@ -24,6 +24,8 @@ DIRECTIONS = ((1, 0), (0, 1), (1, 1), (1, -1))
 COLORS = {'O': '\033[91mO\033[0m', 'X': '\033[93mX\033[0m'}
 # 勝った4つの駒は緑色の * で表示する
 WIN_MARK = '\033[92m*\033[0m'
+# 最後に置いた駒は、背景に色をつけて光っているように表示する（1は太字、30は黒い文字、101と103は赤と黄色の背景）
+LAST_COLORS = {'O': '\033[1;30;101mO\033[0m', 'X': '\033[1;30;103mX\033[0m'}
 
 # 選べる盤面の大きさ（番号: (横, 縦, 名前)）
 SIZES = {'1': (7, 6, '標準'), '2': (9, 7, '大きい'), '3': (5, 5, '小さい')}
@@ -130,6 +132,9 @@ class ConnectFour:
         if (x, y) in self.win_cells:
             return WIN_MARK
         piece = self.board[y][x]
+        # 最後に置いた駒（history の一番うしろ）は光らせる。一手戻したときも自動で前の駒に移る
+        if self.history and self.history[-1] == (x, y):
+            return LAST_COLORS[piece]
         return COLORS.get(piece, piece)
 
     def render(self):
