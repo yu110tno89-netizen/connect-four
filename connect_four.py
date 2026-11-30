@@ -101,8 +101,13 @@ class ConnectFour:
 
     def undo(self, steps=1):
         """置いた駒を steps 手ぶん取り消す。戻せたら True。"""
-        if self.winner is not None or len(self.history) < steps:
+        if len(self.history) < steps:
             return False
+        # 勝負がついたあとに戻すときは、勝敗の記録も取り消して、勝負がつく前の状態にする
+        if self.winner is not None:
+            self.score[self.winner] -= 1
+            self.winner = None
+            self.win_cells = []
         for _ in range(steps):
             col, row = self.history.pop()
             self.turn = self.board[row][col]  # 取り消した駒の人の番に戻す
@@ -148,9 +153,9 @@ class ConnectFour:
         lines.append(f'これまでの手数: {self.moves}')
         lines.append(f"成績  {COLORS['O']}: {self.score['O']}勝  {COLORS['X']}: {self.score['X']}勝  引き分け: {self.score['DRAW']}")
         if self.winner == 'DRAW':
-            lines.append('引き分け！ R:再戦 / S:ルールを選び直す / Q:終了')
+            lines.append('引き分け！ U:一手戻す / R:再戦 / S:ルールを選び直す / Q:終了')
         elif self.winner:
-            lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / S:ルールを選び直す / Q:終了')
+            lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 U:一手戻す / R:再戦 / S:ルールを選び直す / Q:終了')
         else:
             lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / U:一手戻す / R:再開 / S:ルールを選び直す / Q:終了')
         return '\n'.join(lines)
@@ -278,12 +283,18 @@ def main():
             game, cpu_piece, level = setup()
             continue
         if command == 'u':
-            # CPU対戦では、CPUの手と自分の手の2手ぶん戻す
-            if not game.undo(2 if cpu_piece else 1):
-                print('これ以上戻せません。（勝負がついたあとも戻せません）')
+            # CPU対戦では、最後がCPUの手ならCPUの手と自分の手の2手ぶん戻す。
+            # 自分の手で勝負がついたときは、自分の手だけ戻して打ち直せるようにする
+            steps = 1
+            if cpu_piece and game.history:
+                col, row = game.history[-1]
+                if game.board[row][col] == cpu_piece:
+                    steps = 2
+            if not game.undo(steps):
+                print('これ以上戻せません。')
             continue
         if game.winner is not None:
-            print('Rで再戦、Sでルールを選び直す、Qで終了のどれかを入力してください。')
+            print('Uで一手戻す、Rで再戦、Sでルールを選び直す、Qで終了のどれかを入力してください。')
             continue
         try:
             col = int(command) - 1
