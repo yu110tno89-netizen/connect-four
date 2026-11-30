@@ -143,11 +143,11 @@ class ConnectFour:
         lines.append(f'これまでの手数: {self.moves}')
         lines.append(f"成績  {COLORS['O']}: {self.score['O']}勝  {COLORS['X']}: {self.score['X']}勝  引き分け: {self.score['DRAW']}")
         if self.winner == 'DRAW':
-            lines.append('引き分け！ R:再戦 / Q:終了')
+            lines.append('引き分け！ R:再戦 / S:ルールを選び直す / Q:終了')
         elif self.winner:
-            lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / Q:終了')
+            lines.append(f'{COLORS[self.winner]} の勝利！ * が並んだ駒です。 R:再戦 / S:ルールを選び直す / Q:終了')
         else:
-            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / U:一手戻す / R:再開 / Q:終了')
+            lines.append(f'{COLORS[self.turn]} の番です。列番号 1～{self.cols} / U:一手戻す / R:再開 / S:ルールを選び直す / Q:終了')
         return '\n'.join(lines)
 
 
@@ -242,13 +242,18 @@ def cpu_choose(game, cpu_piece, level=2):
     return random.choice(near)
 
 
-def main():
-    os.system('')  # Windowsのターミナルで色を使えるようにする
+def setup():
+    """盤面の大きさ・ルール・対戦モードなどを選んで、新しいゲームを作る。"""
     cols, rows = choose_size()
     goal = choose_goal()
     cpu_piece = choose_mode()
     level = choose_level() if cpu_piece else 0
-    game = ConnectFour(cols, rows, goal)
+    return ConnectFour(cols, rows, goal), cpu_piece, level
+
+
+def main():
+    os.system('')  # Windowsのターミナルで色を使えるようにする
+    game, cpu_piece, level = setup()
     while True:
         # CPUの番なら、CPUが自動で置く
         if cpu_piece == game.turn and game.winner is None:
@@ -262,13 +267,18 @@ def main():
         if command == 'r':
             game.reset()
             continue
+        if command == 's':
+            # 終了しなくても、盤面の大きさやルール（四目・五目）から選び直せる
+            print()
+            game, cpu_piece, level = setup()
+            continue
         if command == 'u':
             # CPU対戦では、CPUの手と自分の手の2手ぶん戻す
             if not game.undo(2 if cpu_piece else 1):
                 print('これ以上戻せません。（勝負がついたあとも戻せません）')
             continue
         if game.winner is not None:
-            print('Rで再戦するか、Qで終了してください。')
+            print('Rで再戦、Sでルールを選び直す、Qで終了のどれかを入力してください。')
             continue
         try:
             col = int(command) - 1
